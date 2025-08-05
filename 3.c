@@ -1,65 +1,45 @@
 #include <stdio.h>
 
-#define MAX_ITEMS 100
-
-// Calculate total sum of (price * quantity)
-float calculateTotal(float prices[], int quantities[], int n) {
-    float total = 0;
-    for (int i = 0; i < n; i++) {
-        total += prices[i] * quantities[i];
+void createInputFile() {
+    FILE *fp = fopen("input.txt", "r");
+    if (fp == NULL) {
+        fp = fopen("input.txt", "w");
+        if (fp == NULL) {
+            perror("Unable to create file");
+            return;
+        }
+        fprintf(fp, "Hello World!\nThis is a test.\nTabs\tand spaces.");
+        fclose(fp);
+    } else {
+        fclose(fp);
     }
-    return total;
-}
-
-// Calculate discount percentage based on total amount
-float calculateDiscount(float total) {
-    if (total < 1000)
-        return 0.05f;
-    else if (total >= 1000 && total < 5000)
-        return 0.10f;
-    else
-        return 0.15f;
-}
-
-// Print item details and totals
-void printBill(float prices[], int quantities[], int n) {
-    printf("Item\tPrice\tQuantity\tSubtotal\n");
-    float total = 0;
-    for (int i = 0; i < n; i++) {
-        float subtotal = prices[i] * quantities[i];
-        total += subtotal;
-        printf("Item %d\t%.2f\t%d\t\t%.2f\n", i + 1, prices[i], quantities[i], subtotal);
-    }
-
-    printf("-------------------------------------------------\n");
-    printf("TOTAL\t\t\t\t%.2f\n", total);
-
-    float discountRate = calculateDiscount(total);
-    float discountAmount = total * discountRate;
-    printf("Discount %.0f%%\t\t\t\t-%.2f\n", discountRate * 100, discountAmount);
-
-    printf("-------------------------------------------------\n");
-    printf("GRAND TOTAL\t\t\t\t%.2f\n", total - discountAmount);
 }
 
 int main() {
-    int n;
+    createInputFile();
 
-    printf("Enter number of items: ");
-    scanf("%d", &n);
-
-    float prices[MAX_ITEMS];
-    int quantities[MAX_ITEMS];
-
-    for (int i = 0; i < n; i++) {
-        printf("Enter price of item %d: ", i + 1);
-        scanf("%f", &prices[i]);
-        printf("Enter quantity of item %d: ", i + 1);
-        scanf("%d", &quantities[i]);
+    FILE *fp = fopen("input.txt", "r");
+    if (!fp) {
+        perror("Error opening file");
+        return 1;
     }
 
-    printBill(prices, quantities, n);
+    int chars = 0, spaces = 0, tabs = 0, lines = 0;
+    char ch;
 
+    while ((ch = fgetc(fp)) != EOF) {
+        chars++;
+        if (ch == ' ')
+            spaces++;
+        else if (ch == '\t')
+            tabs++;
+        else if (ch == '\n')
+            lines++;
+    }
+
+    printf("Characters: %d\nSpaces: %d\nTabs: %d\nLines: %d\n", chars, spaces, tabs, lines);
+
+    fclose(fp);
     return 0;
 }
 

@@ -1,58 +1,40 @@
 #include <stdio.h>
 
-struct Complex {
-    float real;
-    float imag;
-};
-
-struct Complex add(struct Complex a, struct Complex b) {
-    struct Complex res;
-    res.real = a.real + b.real;
-    res.imag = a.imag + b.imag;
-    return res;
-}
-
-struct Complex subtract(struct Complex a, struct Complex b) {
-    struct Complex res;
-    res.real = a.real - b.real;
-    res.imag = a.imag - b.imag;
-    return res;
-}
-
-struct Complex multiply(struct Complex a, struct Complex b) {
-    struct Complex res;
-    res.real = a.real * b.real - a.imag * b.imag;
-    res.imag = a.real * b.imag + a.imag * b.real;
-    return res;
-}
-
-void printComplex(struct Complex c) {
-    if (c.imag >= 0)
-        printf("%.2f + %.2fi\n", c.real, c.imag);
-    else
-        printf("%.2f - %.2fi\n", c.real, -c.imag);
+void createSourceFile() {
+    FILE *src = fopen("source.txt", "r");
+    if (src == NULL) {
+        src = fopen("source.txt", "w");
+        if (src == NULL) {
+            perror("Unable to create source file");
+            return;
+        }
+        fprintf(src, "This is the source file content.\nCopied to destination file.");
+        fclose(src);
+    } else {
+        fclose(src);
+    }
 }
 
 int main() {
-    struct Complex c1, c2, res;
+    createSourceFile();
 
-    printf("Enter real and imaginary part of first complex number:\n");
-    scanf("%f %f", &c1.real, &c1.imag);
+    FILE *src = fopen("source.txt", "r");
+    FILE *dest = fopen("dest.txt", "w");
 
-    printf("Enter real and imaginary part of second complex number:\n");
-    scanf("%f %f", &c2.real, &c2.imag);
+    if (!src || !dest) {
+        perror("Error opening file(s)");
+        return 1;
+    }
 
-    res = add(c1, c2);
-    printf("Sum: ");
-    printComplex(res);
+    char ch;
+    while ((ch = fgetc(src)) != EOF) {
+        fputc(ch, dest);
+    }
 
-    res = subtract(c1, c2);
-    printf("Difference: ");
-    printComplex(res);
+    fclose(src);
+    fclose(dest);
 
-    res = multiply(c1, c2);
-    printf("Product: ");
-    printComplex(res);
+    printf("File copied successfully.\n");
 
     return 0;
 }

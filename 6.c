@@ -1,31 +1,208 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    char name[50];
+    char address[100];
+    char phone[20];
+} Contact;
+
+void addContact();
+void displayContacts();
+void searchByName();
+void deleteContact();
+void editContact();
 
 int main() {
-    int n, arr[100], i, target, found = 0;
+    int choice;
 
-    printf("Enter number of elements (max 100): ");
-    scanf("%d", &n);
+    do {
+        printf("\nTelephone Directory (Binary Mode)\n");
+        printf("1. Add Contact\n");
+        printf("2. Display All Contacts\n");
+        printf("3. Search Contact by Name\n");
+        printf("4. Delete Contact by Name\n");
+        printf("5. Edit Contact by Name\n");
+        printf("6. Exit\n");
+        printf("Enter choice: ");
+        scanf("%d", &choice);
+        getchar(); // consume newline
 
-    printf("Enter %d numbers:\n", n);
-    for(i = 0; i < n; i++) {
-        scanf("%d", &arr[i]);
+        switch (choice) {
+            case 1: addContact(); break;
+            case 2: displayContacts(); break;
+            case 3: searchByName(); break;
+            case 4: deleteContact(); break;
+            case 5: editContact(); break;
+            case 6: printf("Exiting...\n"); break;
+            default: printf("Invalid choice.\n");
+        }
+    } while (choice != 6);
+
+    return 0;
+}
+
+void addContact() {
+    FILE *fp = fopen("directory.bin", "ab");
+    if (!fp) {
+        perror("Unable to open file");
+        return;
     }
 
-    printf("Enter number to search: ");
-    scanf("%d", &target);
+    Contact c;
 
-    for(i = 0; i < n; i++) {
-        if(arr[i] == target) {
-            printf("%d found at position %d\n", target, i+1);
+    printf("Enter Name: ");
+    fgets(c.name, sizeof(c.name), stdin);
+    c.name[strcspn(c.name, "\n")] = 0;
+
+    printf("Enter Address: ");
+    fgets(c.address, sizeof(c.address), stdin);
+    c.address[strcspn(c.address, "\n")] = 0;
+
+    printf("Enter Phone: ");
+    fgets(c.phone, sizeof(c.phone), stdin);
+    c.phone[strcspn(c.phone, "\n")] = 0;
+
+    fwrite(&c, sizeof(Contact), 1, fp);
+    fclose(fp);
+
+    printf("Contact added successfully.\n");
+}
+
+void displayContacts() {
+    FILE *fp = fopen("directory.bin", "rb");
+    if (!fp) {
+        printf("No contacts found.\n");
+        return;
+    }
+
+    Contact c;
+    printf("\nName\tAddress\tPhone\n");
+    printf("-------------------------------------------------\n");
+    while (fread(&c, sizeof(Contact), 1, fp)) {
+        printf("%s\t%s\t%s\n", c.name, c.address, c.phone);
+    }
+
+    fclose(fp);
+}
+
+void searchByName() {
+    char searchName[50];
+    printf("Enter name to search: ");
+    fgets(searchName, sizeof(searchName), stdin);
+    searchName[strcspn(searchName, "\n")] = 0;
+
+    FILE *fp = fopen("directory.bin", "rb");
+    if (!fp) {
+        printf("No contacts found.\n");
+        return;
+    }
+
+    Contact c;
+    int found = 0;
+    while (fread(&c, sizeof(Contact), 1, fp)) {
+        if (strcmp(c.name, searchName) == 0) {
+            printf("Found:\nName: %s\nAddress: %s\nPhone: %s\n", c.name, c.address, c.phone);
             found = 1;
             break;
         }
     }
 
-    if(!found) {
-        printf("%d not found in the array.\n", target);
+    if (!found)
+        printf("Contact not found.\n");
+
+    fclose(fp);
+}
+
+void deleteContact() {
+    char delName[50];
+    printf("Enter name to delete: ");
+    fgets(delName, sizeof(delName), stdin);
+    delName[strcspn(delName, "\n")] = 0;
+
+    FILE *fp = fopen("directory.bin", "rb");
+    FILE *temp = fopen("temp.bin", "wb");
+
+    if (!fp || !temp) {
+        perror("File error");
+        return;
     }
 
-    return 0;
+    Contact c;
+    int found = 0;
+
+    while (fread(&c, sizeof(Contact), 1, fp)) {
+        if (strcmp(c.name, delName) == 0) {
+            found = 1;
+            // skip writing this contact (delete)
+        } else {
+            fwrite(&c, sizeof(Contact), 1, temp);
+        }
+    }
+
+    fclose(fp);
+    fclose(temp);
+
+    if (found) {
+        remove("directory.bin");
+        rename("temp.bin", "directory.bin");
+        printf("Contact deleted successfully.\n");
+    } else {
+        remove("temp.bin");
+        printf("Contact not found.\n");
+    }
+}
+
+void editContact() {
+    char editName[50];
+    printf("Enter name to edit: ");
+    fgets(editName, sizeof(editName), stdin);
+    editName[strcspn(editName, "\n")] = 0;
+
+    FILE *fp = fopen("directory.bin", "rb");
+    FILE *temp = fopen("temp.bin", "wb");
+
+    if (!fp || !temp) {
+        perror("File error");
+        return;
+    }
+
+    Contact c;
+    int found = 0;
+
+    while (fread(&c, sizeof(Contact), 1, fp)) {
+        if (strcmp(c.name, editName) == 0) {
+            found = 1;
+
+            printf("Editing contact for %s\n", editName);
+
+            printf("Enter new Name: ");
+            fgets(c.name, sizeof(c.name), stdin);
+            c.name[strcspn(c.name, "\n")] = 0;
+
+            printf("Enter new Address: ");
+            fgets(c.address, sizeof(c.address), stdin);
+            c.address[strcspn(c.address, "\n")] = 0;
+
+            printf("Enter new Phone: ");
+            fgets(c.phone, sizeof(c.phone), stdin);
+            c.phone[strcspn(c.phone, "\n")] = 0;
+        }
+
+        fwrite(&c, sizeof(Contact), 1, temp);
+    }
+
+    fclose(fp);
+    fclose(temp);
+
+    if (found) {
+        remove("directory.bin");
+        rename("temp.bin", "directory.bin");
+        printf("Contact updated successfully.\n");
+    } else {
+        remove("temp.bin");
+        printf("Contact not found.\n");
+    }
 }
 
